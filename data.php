@@ -487,7 +487,7 @@ CREATE TABLE `{$table}` (
             }
 
 
-            throw new Data_DbException('insert failed: ' . $err);
+            throw new Data_DbException('insert failed: database query error.');
         }
 
         return (int) $this->wpdb->insert_id;
@@ -533,7 +533,7 @@ CREATE TABLE `{$table}` (
 
         if ($rows === false) {
 
-            throw new Data_DbException('updateById failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('updateById failed: database query error.');
         }
 
                                                                                                     
@@ -578,7 +578,7 @@ CREATE TABLE `{$table}` (
             . ' WHERE ' . implode(' AND ', $where);
         $rows = $this->wpdb->query($this->wpdb->prepare($sql, $values));
         if ($rows === false) {
-            throw new Data_DbException('updateByIdWhen failed: ' . (string)$this->wpdb->last_error);
+            throw new Data_DbException('updateByIdWhen failed: database query error.');
         }
         return (int)$rows;
     }
@@ -599,7 +599,7 @@ CREATE TABLE `{$table}` (
 
         if ($rows === false) {
 
-            throw new Data_DbException('deleteById failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('deleteById failed: database query error.');
         }
 
                                                                                 
@@ -643,7 +643,7 @@ CREATE TABLE `{$table}` (
         if ($row === null) {
             if ($this->wpdb->last_error !== '') {
 
-                throw new Data_DbException('selectOneByConditions failed: ' . (string) $this->wpdb->last_error);
+                throw new Data_DbException('selectOneByConditions failed: database query error.');
             }
             return null;
         }
@@ -697,7 +697,7 @@ CREATE TABLE `{$table}` (
 
         if ($this->wpdb->last_error !== '') {
 
-            throw new Data_DbException('selectManyByConditions failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('selectManyByConditions failed: database query error.');
         }
 
         if (!is_array($rows)) {
@@ -715,7 +715,7 @@ CREATE TABLE `{$table}` (
         int $limit
     ): array {
         if (!isset($this->allowedColumns[$epochColumn]) || !isset($this->timeColumns[$epochColumn])) {
-            throw new Data_InvalidArgumentException('selectManyDueByConditions(): invalid epoch column.');
+            throw new Data_InvalidArgumentException('selectManyDueByConditions(): invalid time column.');
         }
         $whereClauses = [];
         $values = [];
@@ -742,7 +742,7 @@ CREATE TABLE `{$table}` (
         }
         $rows = $this->wpdb->get_results($this->wpdb->prepare($sql, $values), ARRAY_A);
         if ($this->wpdb->last_error !== '') {
-            throw new Data_DbException('selectManyDueByConditions failed: ' . (string)$this->wpdb->last_error);
+            throw new Data_DbException('selectManyDueByConditions failed: database query error.');
         }
         if (!is_array($rows)) {
             return [];
@@ -796,7 +796,7 @@ CREATE TABLE `{$table}` (
 
         if ($rows === false) {
 
-            throw new Data_DbException('deleteByConditionsAndLessThan failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('deleteByConditionsAndLessThan failed: database query error.');
         }
 
         return (int) $rows;
@@ -819,7 +819,7 @@ CREATE TABLE `{$table}` (
         $rows = $this->wpdb->query($sqlDeleteExpired);
         if ($rows === false) {
 
-            throw new Data_DbException('runHygiene delete expired failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('runHygiene delete expired failed: database query error.');
         }
         $deleted += (int) $rows;
 
@@ -835,7 +835,7 @@ CREATE TABLE `{$table}` (
         $ok = $this->wpdb->query($sqlClamp);
         if ($ok === false) {
 
-            throw new Data_DbException('runHygiene clamp failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('runHygiene clamp failed: database query error.');
         }
 
                                                                                                   
@@ -850,7 +850,7 @@ CREATE TABLE `{$table}` (
         $rows = $this->wpdb->query($sqlDeleteStale);
         if ($rows === false) {
 
-            throw new Data_DbException('runHygiene delete stale failed: ' . (string) $this->wpdb->last_error);
+            throw new Data_DbException('runHygiene delete stale failed: database query error.');
         }
         $deleted += (int) $rows;
 
@@ -1215,7 +1215,7 @@ final class Data_UniversalTableL1_Tools
             if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
                 error_log(
                     '[Dolet WP] Data_UniversalTableL1_Tools::dropTableOrFail error: ' .
-                    $e->getMessage()
+                    Core_FailureText::ofThrowable($e)
                 );
             }
             (new Config_DiagnosticsStore())->recordError(
@@ -1946,7 +1946,7 @@ final class Data_L2TriadV1Store implements Data_L2TriadV1StoreInterface
                                                
         $this->l1->deleteById($id);
 
-        throw new Data_RowCorruptException('Row corrupted; deleted id=' . $id);
+        throw new Data_RowCorruptException('Row corrupted; deleted id=' . (int) $id);
     }
 
     public function touchUsageIfNeeded(Data_RowRecordInterface $record, int $nowEpoch): bool
@@ -1984,7 +1984,7 @@ final class Data_L2TriadV1Store implements Data_L2TriadV1StoreInterface
         $record = $this->findByIdOrNull($id);
         if ($record === null) {
 
-            throw new Data_InvalidArgumentException('Row not found id=' . $id);
+            throw new Data_InvalidArgumentException('Row not found id=' . (int) $id);
         }
 
         if ($record->isHumanLocked() && !$humanTouched) {
@@ -2012,7 +2012,7 @@ final class Data_L2TriadV1Store implements Data_L2TriadV1StoreInterface
             if ($affected !== 1) {
                 $current = $this->findByIdOrNull($id);
                 if ($current === null) {
-                    throw new Data_InvalidArgumentException('Row not found id=' . $id);
+                    throw new Data_InvalidArgumentException('Row not found id=' . (int) $id);
                 }
                 if ($current->isHumanLocked()) {
                     throw new Data_HumanLockedException('Row was human-locked during automatic update.');
@@ -2063,7 +2063,7 @@ final class Data_L2TriadV1Store implements Data_L2TriadV1StoreInterface
         $record = $this->findByIdOrNull($id);
         if ($record === null) {
 
-            throw new Data_InvalidArgumentException('Row not found id=' . $id);
+            throw new Data_InvalidArgumentException('Row not found id=' . (int) $id);
         }
 
         $expiration = $this->scheme->computeExpirationEpoch($nowEpoch);
@@ -2221,7 +2221,7 @@ final class Data_L2TriadV1Store implements Data_L2TriadV1StoreInterface
                 $ok = $this->l1->deleteById($id);
                 if (!$ok) {
 
-                    throw new Data_DbException('runHygieneAll(): failed to delete corrupted row id=' . $id);
+                    throw new Data_DbException('runHygieneAll(): failed to delete corrupted row id=' . (int) $id);
                 }
                 $deletedCorrupted++;
 
@@ -3129,7 +3129,7 @@ final class Data_TranslationMemoryDbRepository implements Data_TranslationMemory
         ", ARRAY_A);
 
         if ($wpdb->last_error !== '') {
-            throw new Data_DbException('getStatsByPair failed: ' . (string) $wpdb->last_error);
+            throw new Data_DbException('getStatsByPair failed: database query error.');
         }
         if (!is_array($rows)) {
             return [];

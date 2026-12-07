@@ -1,5 +1,7 @@
 <?php
 
+namespace DoletWP;
+
 return [
 
                                          

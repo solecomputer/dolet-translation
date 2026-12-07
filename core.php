@@ -211,6 +211,62 @@ final class Core_Strings
 
 
    
+                                                                
+  
+                                                                               
+                                                                            
+                                                                              
+                                                                                   
+   
+final class Core_FailureText
+{
+       
+                                                                                 
+                                         
+      
+                        
+       
+    private const ENGINE_CODES = [
+        'config_missing',
+        'user_key_invalid',
+        'credential_unverified',
+        'engine_unavailable',
+        'engine_internal',
+        'network_error',
+        'api_response_invalid',
+        'rate_limited',
+        'site_purging',
+    ];
+
+                                                                            
+    public static function ofThrowable(\Throwable $error): string
+    {
+        $class = $error::class;
+                                                                              
+        $name = \strstr($class, "\0", true);
+        return 'exception ' . ($name === false ? $class : $name);
+    }
+
+                                                                                                     
+    public static function ofEngineError(?string $error, string $fallback): string
+    {
+        if ($error !== null && \in_array($error, self::ENGINE_CODES, true)) {
+            return $error;
+        }
+        return $fallback;
+    }
+
+       
+                                                                                   
+                                                                                    
+       
+    public static function ofJobId(string $jobId): string
+    {
+        return \substr(\hash('sha256', $jobId), 0, 12);
+    }
+}
+
+   
                                 
   
                     

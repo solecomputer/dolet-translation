@@ -584,11 +584,11 @@ final class Approach_SoleEngineClient implements Approach_SoleEngineClientInterf
                 new Config_DiagnosticsStore()
             );                             
         } catch (\Throwable $e) {
-            return new Approach_SubmitResult(false, null, 'SOLE Engine submit error: ' . $e->getMessage());
+            return new Approach_SubmitResult(false, null, 'SOLE Engine submit error: ' . Core_FailureText::ofThrowable($e));
         }
 
         if (!$ticket->wasAccepted()) {
-            return new Approach_SubmitResult(false, null, $ticket->getError() ?? 'Job was not accepted.');
+            return new Approach_SubmitResult(false, null, Core_FailureText::ofEngineError($ticket->getError(), 'Job was not accepted.'));
         }
 
         return new Approach_SubmitResult(true, $ticket->getJobId(), null);
@@ -607,7 +607,7 @@ final class Approach_SoleEngineClient implements Approach_SoleEngineClientInterf
                 new Config_DiagnosticsStore()
             );
         } catch (\Throwable $e) {
-            return new Approach_PollResult(false, false, 'SOLE Engine poll error: ' . $e->getMessage(), []);
+            return new Approach_PollResult(false, false, 'SOLE Engine poll error: ' . Core_FailureText::ofThrowable($e), []);
         }
 
         if ($reply->isPending()) {
@@ -615,7 +615,7 @@ final class Approach_SoleEngineClient implements Approach_SoleEngineClientInterf
         }
 
         if (!$reply->isSuccessful()) {
-            return new Approach_PollResult(false, false, $reply->getError() ?? 'Job failed.', []);
+            return new Approach_PollResult(false, false, Core_FailureText::ofEngineError($reply->getError(), 'Job failed.'), []);
         }
 
                                                 

@@ -1,5 +1,7 @@
 <?php
 
+namespace DoletWP;
+
 return [
                                                  
     'block_title'                   => 'Sole Translation: Language Menu',

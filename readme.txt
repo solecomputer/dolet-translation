@@ -78,8 +78,7 @@ The document `<title>` has its own single-string context. Applying
 `translate="no"`, `class="notranslate"` or `data-no-translate` to that element
 excludes it. Other text in the head is skipped. Text below `script`, `style`,
 `svg` and `math` is excluded, as are whitespace-only units and pure numbers.
-The `[sole_translation_notranslate]` shortcode (legacy alias `[notranslate]`),
-the `notranslate` class, `translate="no"` and
+The `[notranslate]` shortcode, the `notranslate` class, `translate="no"` and
 `data-no-translate` provide further exclusions. Text inside `pre` or
 `textarea` is excluded unless you enable its corresponding setting.
 New custom codes use letters and digits separated by hyphens; underscores
@@ -193,7 +192,7 @@ set by another integration and does not overwrite those rows automatically.
 
 = How do I exclude a passage? =
 
-Use `[sole_translation_notranslate]...[/sole_translation_notranslate]` (the old `[notranslate]` form remains an alias), or mark its HTML element with the
+Use `[notranslate]...[/notranslate]`, or mark its HTML element with the
 `notranslate` class or `translate="no"`. The selection rules above describe
 the other exclusions and the optional pre/textarea settings.
 The shortcode filters nested shortcode output through WordPress's post HTML
@@ -213,6 +212,7 @@ Copyright (C) 2026 Sole Computer.
 == Source code ==
 
 Source repository: https://github.com/solecomputer/dolet-translation
+Source of version 1.0.2: https://github.com/solecomputer/dolet-translation/tree/v1.0.2
 The JavaScript and CSS are directly maintained readable source;
 no bundler or minifier is used. A deterministic allowlisted packaging step
 normalizes line endings and removes non-distributed comments to produce
@@ -221,7 +221,7 @@ the release package.
 == Changelog ==
 
 = 1.0.2 =
-* Both exclusion shortcode names now filter nested output through WordPress's post-HTML allowlist. Disallowed tags are removed and their body text may remain; use element exclusion markers for arbitrary original markup.
+* The [notranslate] shortcode now filters nested output through WordPress's post-HTML allowlist. Disallowed tags are removed and their body text may remain; use element exclusion markers for arbitrary original markup.
 * Checkbox settings now read stored 'on', 'yes', and text 'true' values as off. Re-save affected checkboxes on the Settings page to enable them.
 * Preserve WordPress Image-block duotone SVG when translating supported pages.
 * Provide clearer Diagnostics messages for rejected markup and generated responses.

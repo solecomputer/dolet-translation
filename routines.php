@@ -773,7 +773,7 @@ final class Routines_AdminConsole implements Routines_AdminConsoleInterface
                 $repo->ensureReady();
                 wp_send_json_success($this->configuredStats($repo->getStatsByPair()));
             } catch (\Throwable $error) {
-                (new Config_DiagnosticsStore())->recordError('translation_stats_unavailable', $error->getMessage());
+                (new Config_DiagnosticsStore())->recordError('translation_stats_unavailable', Core_FailureText::ofThrowable($error));
                 wp_send_json_error(['error' => Core_Strings::get('processing_unavailable')]);
             }
         });
@@ -881,7 +881,7 @@ final class Routines_AdminConsole implements Routines_AdminConsoleInterface
                     $workerError = Core_Strings::get('processing_failed');
                 }
             } catch (\Throwable $error) {
-                $diagnostics->recordError('manual_worker_failed', $error->getMessage());
+                $diagnostics->recordError('manual_worker_failed', Core_FailureText::ofThrowable($error));
                 $workerError = Core_Strings::get('processing_failed');
             } finally {
                 $lease->release();
@@ -974,13 +974,13 @@ final class Routines_AdminConsole implements Routines_AdminConsoleInterface
                     $diagnostics
                 );
             } catch (\Throwable $e) {
-                $diagnostics->recordError('console_submit_exception', $e->getMessage());
-                wp_send_json_error(['error' => $e->getMessage()]);
+                $diagnostics->recordError('console_submit_exception', Core_FailureText::ofThrowable($e));
+                wp_send_json_error(['error' => Core_FailureText::ofThrowable($e)]);
                 return;
             }
 
             if (!$ticket->wasAccepted()) {
-                $error = $ticket->getError() ?? 'Job not accepted.';
+                $error = Core_FailureText::ofEngineError($ticket->getError(), 'SOLE Engine did not accept the job.');
                 $errorCode = in_array($error, ['config_missing', 'user_key_invalid'], true)
                     ? $error
                     : 'console_submit_rejected';
@@ -1031,8 +1031,8 @@ final class Routines_AdminConsole implements Routines_AdminConsoleInterface
                     $diagnostics
                 );
             } catch (\Throwable $e) {
-                $diagnostics->recordError('console_poll_exception', $e->getMessage());
-                wp_send_json_error(['error' => $e->getMessage()]);
+                $diagnostics->recordError('console_poll_exception', Core_FailureText::ofThrowable($e));
+                wp_send_json_error(['error' => Core_FailureText::ofThrowable($e)]);
                 return;
             }
 
@@ -1042,11 +1042,11 @@ final class Routines_AdminConsole implements Routines_AdminConsoleInterface
             }
 
             if (!$reply->isSuccessful()) {
-                $error = $reply->getError() ?? 'unknown';
+                $error = Core_FailureText::ofEngineError($reply->getError(), 'SOLE Engine reported a failed job.');
                 $errorCode = in_array($error, ['config_missing', 'user_key_invalid'], true)
                     ? $error
                     : 'console_poll_failed';
-                $diagnostics->recordError($errorCode, 'Job ' . $jobId . ': ' . $error);
+                $diagnostics->recordError($errorCode, 'Job ' . Core_FailureText::ofJobId($jobId) . ': ' . $error);
                 $this->forgetConsoleJob($jobId);
                 wp_send_json_success(['status' => 'failed', 'error' => $error]);
                 return;
@@ -1204,7 +1204,7 @@ final class Routines_AdminConsole implements Routines_AdminConsoleInterface
                 $pending += $stats['pending'];
             }
         } catch (\Throwable $error) {
-            (new Config_DiagnosticsStore())->recordError('translation_stats_unavailable', $error->getMessage());
+            (new Config_DiagnosticsStore())->recordError('translation_stats_unavailable', Core_FailureText::ofThrowable($error));
             $pendingLabel = Core_Strings::get('processing_unavailable');
         }
 
@@ -1601,7 +1601,7 @@ final class Routines_AdminSelfTests implements Routines_AdminSelfTestsInterface
                 \wp_send_json_success(['result' => 'fail', 'detail' => self::text('diag_table_not_ready', ['{table}' => $tableName])]);
             }
         } catch (\Throwable $e) {
-            \wp_send_json_success(['result' => 'fail', 'detail' => $e->getMessage()]);
+            \wp_send_json_success(['result' => 'fail', 'detail' => Core_FailureText::ofThrowable($e)]);
         }
     }
 
@@ -1641,7 +1641,7 @@ final class Routines_AdminSelfTests implements Routines_AdminSelfTestsInterface
                 ])]);
             }
         } catch (\Throwable $e) {
-            \wp_send_json_success(['result' => 'fail', 'detail' => $e->getMessage()]);
+            \wp_send_json_success(['result' => 'fail', 'detail' => Core_FailureText::ofThrowable($e)]);
         }
     }
 
@@ -1681,7 +1681,7 @@ final class Routines_AdminSelfTests implements Routines_AdminSelfTestsInterface
             );
             if (!$ticket->wasAccepted()) {
                 \wp_send_json_success(['result' => 'fail', 'detail' => self::text('diag_submit_rejected', [
-                    '{error}' => $ticket->getError() ?? Core_Strings::get('error_unknown'),
+                    '{error}' => Core_FailureText::ofEngineError($ticket->getError(), Core_Strings::get('error_unknown')),
                 ])]);
                 return;
             }
@@ -1698,7 +1698,7 @@ final class Routines_AdminSelfTests implements Routines_AdminSelfTestsInterface
                 'job_id' => $jobId,
             ]);
         } catch (\Throwable $e) {
-            \wp_send_json_success(['result' => 'fail', 'detail' => $e->getMessage()]);
+            \wp_send_json_success(['result' => 'fail', 'detail' => Core_FailureText::ofThrowable($e)]);
         }
     }
 
@@ -1734,11 +1734,11 @@ final class Routines_AdminSelfTests implements Routines_AdminSelfTestsInterface
                 return;
             }
             \wp_send_json_success(['result' => 'fail', 'detail' => self::text('diag_job_failed', [
-                '{error}' => $reply->getError() ?? Core_Strings::get('error_unknown'),
+                '{error}' => Core_FailureText::ofEngineError($reply->getError(), Core_Strings::get('error_unknown')),
             ])]);
         } catch (\Throwable $error) {
             \delete_transient($this->flowJobKey($jobId));
-            \wp_send_json_success(['result' => 'fail', 'detail' => $error->getMessage()]);
+            \wp_send_json_success(['result' => 'fail', 'detail' => Core_FailureText::ofThrowable($error)]);
         }
     }
 
@@ -2069,7 +2069,7 @@ final class Routines_AutoTranslate implements Routine_RoutineInterface
                     }
                 }
             } else {
-                $error = $ticket->getError() ?? 'submit rejected';
+                $error = Core_FailureText::ofEngineError($ticket->getError(), 'submit rejected');
                 if (in_array($error, ['config_missing', 'user_key_invalid'], true)) {
                     $checkpoint['failed_keys'] = $failedKeys;
                     $this->saveState($checkpoint);
@@ -2154,7 +2154,7 @@ final class Routines_AutoTranslate implements Routine_RoutineInterface
             } catch (\Throwable) {
                 $pollException = true;
             }
-            $error = $reply?->getError() ?? 'job failed';
+            $error = Core_FailureText::ofEngineError($reply?->getError(), 'job failed');
             $retryable = $reply === null || $reply->isPending()
                 || in_array($error, ['engine_internal', 'network_error', 'api_response_invalid', 'rate_limited', 'site_purging'], true);
             if ($retryable && !$tooOld) {
@@ -2243,7 +2243,7 @@ final class Routines_AutoTranslate implements Routine_RoutineInterface
                                                                               
                                                                           
         if (!$this->renewActiveLease()) {
-            throw new Routines_AutoTranslateFailure('UI-string worker lease lost.', Routines_AutoTranslateFailure::LEASE_LOST);
+            throw new Routines_AutoTranslateFailure('UI-string worker lease lost.', (int) Routines_AutoTranslateFailure::LEASE_LOST);
         }
         \update_option(Core_StringsOptionNames::AUTOTRANSLATE_STATE, $state, 'yes');
         if (\get_option(Core_StringsOptionNames::AUTOTRANSLATE_STATE) !== $state) {
@@ -2680,7 +2680,7 @@ final class Routines_PublicLanguageMenu implements Routine_RoutineInterface
         } catch (\Throwable $error) {
             (new Config_DiagnosticsStore())->recordError(
                 'manual_language_menu_render_failed',
-                $error->getMessage()
+                Core_FailureText::ofThrowable($error)
             );
             return '';
         }
@@ -2716,7 +2716,7 @@ final class Routines_PublicLanguageMenu implements Routine_RoutineInterface
         } catch (\Throwable $error) {
             (new Config_DiagnosticsStore())->recordError(
                 'floating_selector_render_failed',
-                $error->getMessage()
+                Core_FailureText::ofThrowable($error)
             );
             return '';
         }
@@ -2977,7 +2977,7 @@ final class Routines_PublicLanguageMenu implements Routine_RoutineInterface
             } catch (\Throwable $error) {
                 (new Config_DiagnosticsStore())->recordError(
                     'deferred_language_menu_render_failed',
-                    $error->getMessage()
+                    Core_FailureText::ofThrowable($error)
                 );
                 $renderedOutcomes[$servedCode] = '';
             } finally {
@@ -3236,7 +3236,6 @@ final class Routines_ShortcodesParsing implements Routine_RoutineInterface
                                                                                                   
             return '<span class="notranslate" translate="no" data-no-translate="1" style="display: contents">' . \wp_kses_post(\do_shortcode($content ?? '')) . '</span>';
         };
-        \add_shortcode('sole_translation_notranslate', $callback);
         \add_shortcode('notranslate', $callback);
     }
 }
@@ -3350,7 +3349,7 @@ final class Routines_FinalResponseOwner implements Routine_RoutineInterface, Rou
 
     private function mayCaptureTemplate(): bool
     {
-        $rawMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $rawMethod = \wp_unslash($_SERVER['REQUEST_METHOD'] ?? 'GET');
         return \is_string($rawMethod) && \strtoupper($rawMethod) === 'GET'
             && !\is_admin() && !\is_feed() && !\is_robots()
             && !\wp_doing_ajax() && !\wp_is_json_request();
@@ -3978,9 +3977,9 @@ final class Routines_Translation implements Routine_RoutineInterface
             $repoReady = $repo->isReady();
         } catch (\Throwable $e) {
             $repoReady = false;
-            $readinessFailure = $e->getMessage();
+            $readinessFailure = Core_FailureText::ofThrowable($e);
             if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
-                error_log('[Dolet WP] Translation-memory readiness error: ' . $e->getMessage());
+                error_log('[Dolet WP] Translation-memory readiness error: ' . Core_FailureText::ofThrowable($e));
             }
         }
 
@@ -4200,9 +4199,9 @@ final class Routines_TranslationWorkerCron implements Routine_RoutineInterface
             }
         } catch (\Throwable $e) {
             if ($this->debugSettings->isEnabled() && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
-                error_log('[Dolet WP] Worker tick failed: ' . $e->getMessage());
+                error_log('[Dolet WP] Worker tick failed: ' . Core_FailureText::ofThrowable($e));
             }
-            $diagnosticsStore->recordError('worker_exception', $e->getMessage());
+            $diagnosticsStore->recordError('worker_exception', Core_FailureText::ofThrowable($e));
         } finally {
             $lease->release();
         }
@@ -4240,7 +4239,7 @@ final class Routines_TranslationWorkerCron implements Routine_RoutineInterface
                                                                          
                                                                  
             \delete_option(Config_HygieneOptionNames::LAST_RUN);
-            (new Config_DiagnosticsStore())->recordError('hygiene_failed', $e->getMessage());
+            (new Config_DiagnosticsStore())->recordError('hygiene_failed', Core_FailureText::ofThrowable($e));
         }
     }
 

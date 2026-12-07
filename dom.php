@@ -2947,7 +2947,7 @@ final class Dom_Translatable implements Dom_TranslatableInterface
 
         } catch (\Throwable $e) {
             if (\defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
-                \error_log('[Dolet WP] applyLanguageParameterToLinks error: ' . $e->getMessage());
+                \error_log('[Dolet WP] applyLanguageParameterToLinks error: ' . Core_FailureText::ofThrowable($e));
             }
             return false;
         }

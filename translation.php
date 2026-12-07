@@ -280,7 +280,7 @@ final class Translation_Translator implements Translation_TranslatorInterface
                                                                   
                 $lookupFailureCount++;
                 if ($firstLookupFailure === '') {
-                    $firstLookupFailure = $e->getMessage();
+                    $firstLookupFailure = Core_FailureText::ofThrowable($e);
                 }
             }
 
@@ -417,9 +417,9 @@ final class Translation_Translator implements Translation_TranslatorInterface
             return $this->guardedHtml($html, $dom);
         } catch (\Throwable $e) {
             $this->completeLastPass = false;
-            (new Config_DiagnosticsStore())->recordError('translate_html_failed', $e->getMessage());
+            (new Config_DiagnosticsStore())->recordError('translate_html_failed', Core_FailureText::ofThrowable($e));
             if (defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
-                error_log('[Dolet WP] translateHtml error: ' . $e->getMessage());
+                error_log('[Dolet WP] translateHtml error: ' . Core_FailureText::ofThrowable($e));
             }
             return $html;
         }
@@ -908,12 +908,12 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
 
                 if (!$result->isSuccessful()) {
                     $failed++;
-                    $error = $result->getErrorOrNull() ?? 'Unknown error';
+                    $error = Core_FailureText::ofEngineError($result->getErrorOrNull(), 'SOLE Engine reported a failed job.');
                     if ($this->debugSettings->isEnabled() && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
-                        error_log('[Dolet WP] Job ' . $jobId . ' failed: ' . $error);
+                        error_log('[Dolet WP] Job ' . Core_FailureText::ofJobId($jobId) . ' failed: ' . $error);
                     }
                     $errorCode = in_array($error, ['config_missing', 'user_key_invalid'], true) ? $error : 'poll_failed';
-                    $this->diagnostics?->recordError($errorCode, 'Job ' . $jobId . ': ' . $error);
+                    $this->diagnostics?->recordError($errorCode, 'Job ' . Core_FailureText::ofJobId($jobId) . ': ' . $error);
                     $commitmentMismatch = $this->deferRows(
                         $jobData['index_to_row_id'] ?? [],
                         $error,
@@ -932,7 +932,7 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
                 $translatedMap  = $result->getTranslatedMap();
                 if (empty($translatedMap)) {
                     $failed++;
-                    $this->diagnostics?->recordError('poll_empty', 'Job ' . $jobId . ': successful poll returned empty translated map');
+                    $this->diagnostics?->recordError('poll_empty', 'Job ' . Core_FailureText::ofJobId($jobId) . ': successful poll returned empty translated map');
                     $commitmentMismatch = $this->deferRows(
                         $jobData['index_to_row_id'] ?? [],
                         'poll_empty',
@@ -958,7 +958,7 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
                 if ($omittedIndexToRowId !== []) {
                     $this->diagnostics?->recordError(
                         'poll_partial',
-                        'Job ' . $jobId . ': the Engine omitted ' . count($omittedIndexToRowId) . ' submitted translation(s); retry was deferred.'
+                        'Job ' . Core_FailureText::ofJobId($jobId) . ': the Engine omitted ' . count($omittedIndexToRowId) . ' submitted translation(s); retry was deferred.'
                     );
                     $jobCommitmentMismatch = $this->deferRows(
                         $omittedIndexToRowId,
@@ -1103,7 +1103,7 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
 
         if (!$result->wasAccepted()) {
             $this->heartbeatLease();
-            $msg = $result->getErrorOrNull() ?? 'Submit failed.';
+            $msg = Core_FailureText::ofEngineError($result->getErrorOrNull(), 'SOLE Engine rejected the submission.');
 
             if ($this->debugSettings->isEnabled() && defined('WP_DEBUG_LOG') && WP_DEBUG_LOG) {
                 error_log('[Dolet WP] Worker submit failure: ' . $msg);
@@ -1142,7 +1142,7 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
                 $pairTarget,
                 $rowCommitments
             );
-            $this->diagnostics?->recordError('job_storage_failed', 'Could not persist accepted job ' . $jobId);
+            $this->diagnostics?->recordError('job_storage_failed', 'Could not persist accepted job ' . Core_FailureText::ofJobId($jobId));
             return [
                 'pair' => $pair->getSourceLanguage()->getCode() . '→' . $pair->getTargetLanguage()->getCode(),
                 'pending_found' => $projection->getPendingFound(),
@@ -1164,7 +1164,7 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
                 $pairTarget,
                 $rowCommitments
             );
-            $this->diagnostics?->recordError('job_registry_write_failed', 'Could not register accepted job ' . $jobId);
+            $this->diagnostics?->recordError('job_registry_write_failed', 'Could not register accepted job ' . Core_FailureText::ofJobId($jobId));
             return [
                 'pair' => $pair->getSourceLanguage()->getCode() . '→' . $pair->getTargetLanguage()->getCode(),
                 'pending_found' => $projection->getPendingFound(),
@@ -1252,7 +1252,7 @@ final class Translation_WorkerService implements Translation_WorkerServiceInterf
     {
         $this->diagnostics?->recordError(
             'job_row_commitment_mismatch',
-            'Job ' . $jobId . ': a submitted row identity no longer matches; no mismatched result was applied.'
+            'Job ' . Core_FailureText::ofJobId($jobId) . ': a submitted row identity no longer matches; no mismatched result was applied.'
         );
     }
 
